@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+python-dotenv
+openai
+opencv-python-headless
+numpy
+pillow
+jinja2
+# DeepFace with specific compatible versions
+deepface==0.0.79
+tensorflow==2.13.0
+# Alternative: Use gdown for model downloads
+gdown

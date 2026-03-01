@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .battle-scene {
+        background-image: url("/static/images/{{ background }}");
+        background-size: cover;
+        background-position: center;
+    }
+
+
+    .hp-frame {
+        box-shadow: 0 0 0 2px rgba(0,0,0,0.3);
+    }
+
+    .hp-bar-inner {
+        transition: width 0.3s ease-out;
+    }
+
+    @keyframes hit-shake {
+        0% { transform: translateX(0); }
+        25% { transform: translateX(-8px); }
+        50% { transform: translateX(8px); }
+        75% { transform: translateX(-4px); }
+        100% { transform: translateX(0); }
+    }
+
+    .hit-shake {
+        animation: hit-shake 0.25s ease-in-out;
+    }
+
+    @keyframes crit-flash {
+        0%   { opacity: 0; }
+        20%  { opacity: 0.7; }
+        100% { opacity: 0; }
+    }
+
+    .crit-effect {
+        position: absolute;
+        inset: 0;
+        background: white;
+        opacity: 0;
+        pointer-events: none;
+        animation: crit-flash 0.25s ease-out forwards;
+        z-index: 50;
+    }
+
+    @keyframes danger-blink {
+        0%,100% { filter: brightness(1); }
+        50%     { filter: brightness(0.6); }
+    }
+
+    .danger-state img {
+        animation: danger-blink 1s infinite;
+    }
+
+    @keyframes damage-pop {
+        0% {
+            opacity: 0;
+            transform: translate(-50%, 10px) scale(0.8);
+        }
+        20% {
+            opacity: 1;
+            transform: translate(-50%, -4px) scale(1.1);
+        }
+        100% {
+            opacity: 0;
+            transform: translate(-50%, -40px) scale(1.0);
+        }
+    }
+
+    .damage-popup {
+        position: absolute;
+        top: -10px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-weight: 800;
+        font-size: 1.25rem;
+        color: #f97373;
+        text-shadow: 0 0 6px rgba(0,0,0,0.6);
+        animation: damage-pop 0.6s ease-out forwards;
+        pointer-events: none;
+        z-index: 30;
+    }
+
+    @keyframes ring-wave {
+        0% {
+            opacity: 0.6;
+            transform: scale(0.6);
+        }
+        100% {
+            opacity: 0;
+            transform: scale(2.2);
+        }
+    }
+
+    .skill-ring {
+        position: absolute;
+        width: 120px;
+        height: 120px;
+        border-radius: 9999px;
+        animation: ring-wave 0.6s ease-out forwards;
+        pointer-events: none;
+        z-index: 40;
+        opacity: 0.7;
+    }
+</style>
+
+<div class="battle-container max-w-4xl mx-auto">
+    <h1 class="text-4xl font-bold text-center text-red-600 mb-6">1v1 전투</h1>
+
+    <!-- 배경 플래시 (크리티컬 효과) -->
+    <div id="crit-flash" class="crit-effect hidden"></div>
+
+    <!-- 상단: 전투 장면 -->
+    <div class="battle-scene relative w-full aspect-[4/3] bg-gray-900 rounded-t-2xl overflow-hidden border-4 border-gray-800">
+        
+        <!-- 상대 HP 박스 -->
+        <div class="absolute top-3 left-3 w-64 bg-slate-900/85 text-white rounded-xl hp-frame px-4 py-2">
+            <div class="flex justify-between items-baseline">
+                <div class="font-bold text-lg truncate">
+                    {{ opponent.name }}
+                </div>
+                <div class="text-sm font-semibold">
+                    ATK {{ opponent.attack }}
+                </div>
+            </div>
+            <div class="mt-1 flex items-center gap-2 text-xs">
+                <span class="font-semibold">HP</span>
+                <div class="flex-1 bg-slate-700 rounded-full h-3 overflow-hidden">
+                    <div id="opponent-hp-bar"
+                        class="hp-bar-inner h-3 bg-green-400"
+                        style="width: 100%;"></div>
+                </div>
+            </div>
+            <div id="opponent-hp-text" class="mt-1 text-right text-xs font-semibold">
+                {{ opponent.hp }} / {{ opponent.max_hp }}
+            </div>
+        </div>
+
+        <!-- 플레이어 HP 박스 -->
+        <div class="absolute bottom-3 right-3 w-64 bg-slate-900/85 text-white rounded-xl hp-frame px-4 py-2">
+            <div class="flex justify-between items-baseline">
+                <div class="font-bold text-lg truncate">
+                    {{ player.name }}
+                </div>
+                <div class="text-sm font-semibold">
+                    ATK {{ player.attack }}
+                </div>
+            </div>
+            <div class="mt-1 flex items-center gap-2 text-xs">
+                <span class="font-semibold">HP</span>
+                <div class="flex-1 bg-slate-700 rounded-full h-3 overflow-hidden">
+                    <div id="player-hp-bar"
+                        class="hp-bar-inner h-3 bg-green-400"
+                        style="width: 100%;"></div>
+                </div>
+            </div>
+            <div id="player-hp-text" class="mt-1 text-right text-xs font-semibold">
+                {{ player.hp }} / {{ player.max_hp }}
+            </div>
+        </div>
+
+        <!-- 상대 아이콘 -->
+        <div id="opponent-sprite"
+             class="absolute right-10 top-16 w-40 h-40 flex items-center justify-center">
+            <img src="{{ opponent.portrait_url }}"
+                 alt="상대 캐릭터"
+                 class="w-full h-full object-cover rounded-lg shadow-xl">
+        </div>
+
+        <!-- 플레이어 아이콘 -->
+        <div id="player-sprite"
+             class="absolute left-10 bottom-6 w-56 h-56 flex items-center justify-center">
+            <img src="{{ player.portrait_url }}"
+                 alt="플레이어 캐릭터"
+                 class="w-full h-full object-cover rounded-lg shadow-xl">
+        </div>
+    </div>
+
+    <!-- 하단: 커맨드 / 로그 -->
+    <div class="bg-slate-200 border-x-4 border-b-4 border-gray-800 rounded-b-2xl p-4">
+
+        <!-- 명령 패널 -->
+        <div id="command-panel" class="grid grid-cols-2 gap-3">
+            {% for i in range(player.skills|length) %}
+            <button
+                class="action-btn flex items-center justify-between w-full py-3 px-3 bg-orange-500 text-white font-semibold rounded-xl shadow hover:bg-orange-600 transition text-sm md:text-base"
+                data-type="skill"
+                data-attr="{{ player.skills[i].attr }}"
+                data-index="{{ i }}">
+                
+                <span>{{ player.skills[i].name }}</span>
+
+                <!-- 속성 아이콘 -->
+                <img src="/static/images/icons/{{ player.skills[i].attr }}.svg"
+                     class="w-6 h-6 ml-2">
+            </button>
+            {% endfor %}
+
+            <button
+                class="action-btn item-btn w-full py-3 px-2 bg-yellow-400 text-gray-900 font-semibold rounded-xl shadow hover:bg-yellow-500 transition text-sm md:text-base"
+                data-type="item"
+                data-index="0">
+                {{ player.item.name }}
+            </button>
+        </div>
+
+        <!-- 로그 패널 -->
+        <div id="log-panel" class="hidden">
+            <div
+                id="battle-log-box"
+                class="w-full min-h-[80px] md:min-h-[96px] bg-white rounded-xl border-2 border-gray-400 px-4 py-3 flex items-center cursor-pointer">
+                <p id="battle-log-text" class="text-sm md:text-base text-gray-800 leading-relaxed"></p>
+            </div>
+            <div class="mt-2 flex justify-end">
+                <button
+                    id="battle-next-btn"
+                    class="px-4 py-1 bg-blue-500 text-white text-xs md:text-sm font-semibold rounded-lg shadow hover:bg-blue-600 transition">
+                    다음 ▶
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 게임 오버 모달 -->
+    <div id="game-over-modal" class="hidden fixed inset-0 bg-black bg-opacity-70 flex justify-center items-center z-50">
+        <div class="modal-content bg-white p-10 rounded-lg shadow-2xl text-center max-w-md w-full mx-4">
+            <h2 id="winner-text" class="text-4xl font-bold mb-6"></h2>
+            <p class="text-lg text-gray-700 mb-8">전투가 종료되었습니다.</p>
+            <a href="/"
+               class="px-8 py-3 bg-blue-600 text-white text-lg font-semibold rounded-lg shadow hover:bg-blue-700 transition">
+                처음으로 돌아가기
+            </a>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

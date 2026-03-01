@@ -1,0 +1,146 @@
+[
+  {
+    "hp": 70,
+    "max_hp": 70,
+    "attack": 10,
+    "skills": [
+      {
+        "name": "Code of Despair",
+        "description": "With a wave of sadness, the character reads an ancient code that lowers the enemy's morale and power, leaving them vulnerable.",
+        "attr": "psychic"
+      },
+      {
+        "name": "Ripple of Reflection",
+        "description": "Creates a reflective water surface that calms allies and allows for a moment of introspection, increasing their defense temporarily.",
+        "attr": "water"
+      },
+      {
+        "name": "Shadow Echo",
+        "description": "Emits a chilling dark wave that resonates with opponent's fears, causing them to hesitate in their attacks.",
+        "attr": "dark"
+      }
+    ],
+    "item": {
+      "name": "Melancholy Elixir",
+      "description": "A mysterious potion that restores up to 30 HP and allows the character to understand their pain, increasing their resilience temporarily."
+    },
+    "name": "개발자",
+    "id": "8ca4aa91-0d2f-4625-993a-4423cc646640",
+    "defense": 11,
+    "speed": 8,
+    "user_prompt": "그는 컴퓨터 타자 1200타의 남자, 누구보다 공부를 잘하며 특기는 C언어이다.. 개발자로서의 모습을 보여줄 때가 있다. 불쌍해져서 상대의 공격력을 낮추는 특징이 있다.",
+    "portrait_url": "/static/portraits/fdf58ba5-0720-4e31-8510-3e128e7f10d9.jpg",
+    "dominant_emotion": "sad",
+    "traits": [
+      "우울한",
+      "사색적인",
+      "특별한",
+      "독특한"
+    ],
+    "emotions": {
+      "angry": 0.5913985371589661,
+      "disgust": 1.824520756699144e-09,
+      "fear": 11.239990234375,
+      "happy": 0.00012953281111549586,
+      "sad": 88.08074951171875,
+      "surprise": 7.279995770659298e-07,
+      "neutral": 0.08773596584796906
+    }
+  },
+  {
+    "hp": 106,
+    "max_hp": 106,
+    "attack": 10,
+    "skills": [
+      {
+        "name": "심연의 고요함",
+        "description": "주변의 모든 소음을 차단하고 집중력을 극대화시켜 다음 공격의 정확도를 높이는 스킬.",
+        "attr": "psychic"
+      },
+      {
+        "name": "무형의 일격",
+        "description": "적의 방어를 무시하고 잠시동안 상대의 약점을 찔러 강력한 타격을 가하는 스킬.",
+        "attr": "fighting"
+      },
+      {
+        "name": "중립의 방패",
+        "description": "자신을 감싸는 무형의 방어막을 생성하여 일정 턴 동안 방어력을 증대시키는 스킬.",
+        "attr": "normal"
+      }
+    ],
+    "item": {
+      "name": "그림자의 비약",
+      "description": "사용 시 체력과 명중률을 잠시동안 크게 회복시키는 묘약."
+    },
+    "name": "웃어도 웃는게 아님",
+    "id": "87211ea5-d16a-4b76-a16d-fbd37096c61d",
+    "defense": 11,
+    "speed": 8,
+    "user_prompt": "그는 항상 슬프게 생겨서 웃어도 상대들이 불쌍하게 본다. 하지만 그의 내면에는 괴물이 살고 있다.",
+    "portrait_url": "/static/portraits/d906eb5d-d3a3-4ce3-8fe8-0110544ac926.jpg",
+    "dominant_emotion": "neutral",
+    "traits": [
+      "균형잡힌",
+      "냉철한",
+      "전략적인",
+      "특별한"
+    ],
+    "emotions": {
+      "angry": 0.0025000255554914474,
+      "disgust": 6.045078748684318e-08,
+      "fear": 0.5972239375114441,
+      "happy": 0.6855393648147583,
+      "sad": 9.173948287963867,
+      "surprise": 0.0003206790133845061,
+      "neutral": 89.54046630859375
+    }
+  },
+  {
+    "hp": 107,
+    "max_hp": 107,
+    "attack": 10,
+    "skills": [
+      {
+        "name": "Bright Aura",
+        "description": "Releases a radiant light that boosts ally's spirits and slightly heals them. The light is so bright that it distracts enemies momentarily.",
+        "attr": "fairy"
+      },
+      {
+        "name": "Electric Cheer",
+        "description": "A burst of joyful electricity shocks opponents with a surprising jolt while energizing the caster. The shock is infused with laughter, causing opponents to grin uncontrollably.",
+        "attr": "electric"
+      },
+      {
+        "name": "Mindful Harmony",
+        "description": "Channels psychic power to establish a mental connection with allies, improving their focus and resistance to negative emotions. The calming aura helps maintain balance in chaotic battles.",
+        "attr": "psychic"
+      }
+    ],
+    "item": {
+      "name": "Sparkling Elixir",
+      "description": "A shimmering bottle of revitalizing liquid that fully restores health and amplifies happiness for a short period."
+    },
+    "name": "이게 왜 행복인데",
+    "id": "f711caf2-1368-4cb1-8133-000de35bce6f",
+    "defense": 8,
+    "speed": 11,
+    "user_prompt": "그는 긍정적이며 빛이나고 누구보다 잘생겼고 누구보다 못생겼다",
+    "portrait_url": "/static/portraits/6c489859-0b02-46c0-8248-d1101ba931fd.jpg",
+    "dominant_emotion": "happy",
+    "traits": [
+      "쾌활한",
+      "밝은",
+      "균형잡힌",
+      "특별한"
+    ],
+    "emotions": {
+      "angry": 0.0010072727454826236,
+      "disgust": 1.0125659173354506e-05,
+      "fear": 1.669978380203247,
+      "happy": 69.00688171386719,
+      "sad": 0.21983575820922852,
+      "surprise": 4.564757347106934,
+      "neutral": 24.537532806396484
+    }
+  }
+]

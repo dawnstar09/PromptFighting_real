@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto bg-white p-8 rounded-lg shadow-xl">
+    <h1 class="text-3xl font-bold text-center text-blue-600 mb-8">나만의 캐릭터 생성</h1>
+
+    <div class="mb-8">
+        <h2 class="text-2xl font-semibold text-gray-700 mb-4">1. 얼굴 촬영</h2>
+        <div class="camera-section text-center p-4 border-2 border-dashed border-gray-300 rounded-lg">
+            <video id="webcam" class="w-full rounded-lg" autoplay playsinline></video>
+            <canvas id="canvas" width="640" height="480" class="hidden"></canvas>
+            <img id="snapshot" src="" alt="촬영된 사진" class="hidden w-full rounded-lg shadow-md mt-4">
+            <button id="capture-btn" class="mt-4 px-6 py-2 bg-blue-500 text-white font-semibold rounded-lg shadow hover:bg-blue-600 transition duration-300">
+                촬영하기
+            </button>
+        </div>
+    </div>
+
+    <!-- 얼굴 분석 결과 표시 영역 -->
+    <div id="face-analysis-section" class="hidden mb-8">
+        <!-- 메인 분석 결과 -->
+        <div class="p-6 bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg border-2 border-purple-200 mb-4">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4">🔍 얼굴 분석 결과</h2>
+            
+            <div class="mb-4">
+                <h3 class="text-lg font-semibold text-gray-700 mb-2">주요 감정</h3>
+                <div id="dominant-emotion" class="text-3xl font-bold"></div>
+            </div>
+            
+            <div class="mb-4">
+                <h3 class="text-lg font-semibold text-gray-700 mb-2">감정 분석 (7가지 전체)</h3>
+                <div id="emotion-bars" class="space-y-2"></div>
+            </div>
+            
+            <div class="mb-4">
+                <h3 class="text-lg font-semibold text-gray-700 mb-2">캐릭터 특성</h3>
+                <div id="traits-display" class="flex flex-wrap gap-2"></div>
+            </div>
+            
+            <div id="emotion-description" class="text-sm text-gray-600 italic"></div>
+        </div>
+
+        <!-- 상세 분석 박스 -->
+        <div class="p-6 bg-white rounded-lg border-2 border-gray-300 shadow-lg">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">📈 감정 → 스탯 변환 상세 분석</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <!-- HP 계산 -->
+                <div class="p-4 bg-red-50 rounded-lg border border-red-200">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="font-bold text-red-700">❤️ HP</h3>
+                        <span id="stat-hp" class="text-2xl font-bold text-red-700"></span>
+                    </div>
+                    <div class="text-sm text-gray-600 space-y-1">
+                        <p>💚 Happy × 0.5: <span id="calc-happy-hp" class="font-semibold"></span></p>
+                        <p>😐 Neutral × 0.5: <span id="calc-neutral-hp" class="font-semibold"></span></p>
+                        <p class="pt-1 border-t border-red-200">= 기본 70 + (합계 × 0.8)</p>
+                    </div>
+                </div>
+
+                <!-- Attack 계산 -->
+                <div class="p-4 bg-orange-50 rounded-lg border border-orange-200">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="font-bold text-orange-700">⚔️ Attack</h3>
+                        <span id="stat-attack" class="text-2xl font-bold text-orange-700"></span>
+                    </div>
+                    <div class="text-sm text-gray-600 space-y-1">
+                        <p>😠 Angry × 0.6: <span id="calc-angry-atk" class="font-semibold"></span></p>
+                        <p>😒 Disgust × 0.4: <span id="calc-disgust-atk" class="font-semibold"></span></p>
+                        <p class="pt-1 border-t border-orange-200">= 기본 10 + (합계 × 0.15)</p>
+                    </div>
+                </div>
+
+                <!-- Defense 계산 -->
+                <div class="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="font-bold text-blue-700">🛡️ Defense</h3>
+                        <span id="stat-defense" class="text-2xl font-bold text-blue-700"></span>
+                    </div>
+                    <div class="text-sm text-gray-600 space-y-1">
+                        <p>😨 Fear × 0.4: <span id="calc-fear-def" class="font-semibold"></span></p>
+                        <p>😢 Sad × 0.3: <span id="calc-sad-def" class="font-semibold"></span></p>
+                        <p>😐 Neutral × 0.3: <span id="calc-neutral-def" class="font-semibold"></span></p>
+                        <p class="pt-1 border-t border-blue-200">= 기본 8 + (합계 × 0.12)</p>
+                    </div>
+                </div>
+
+                <!-- Speed 계산 -->
+                <div class="p-4 bg-green-50 rounded-lg border border-green-200">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="font-bold text-green-700">⚡ Speed</h3>
+                        <span id="stat-speed" class="text-2xl font-bold text-green-700"></span>
+                    </div>
+                    <div class="text-sm text-gray-600 space-y-1">
+                        <p>😲 Surprise × 0.6: <span id="calc-surprise-spd" class="font-semibold"></span></p>
+                        <p>💚 Happy × 0.4: <span id="calc-happy-spd" class="font-semibold"></span></p>
+                        <p class="pt-1 border-t border-green-200">= 기본 8 + (합계 × 0.12)</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 감정 원본 데이터 -->
+            <div class="p-4 bg-gray-50 rounded-lg border border-gray-300">
+                <h3 class="font-bold text-gray-800 mb-2">🎭 DeepFace 감정 분석 원본 데이터</h3>
+                <div id="raw-emotion-data" class="text-xs font-mono text-gray-700 space-y-1"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mb-8">
+        <h2 class="text-2xl font-semibold text-gray-700 mb-4">2. 캐릭터 이름</h2>
+        <p class="text-gray-600 mb-2">캐릭터의 이름을 입력해주세요 (최대 20자)</p>
+        <input id="character-name" type="text" maxlength="20" placeholder="예: 불꽃의 전사, 고요한 현자" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 transition">
+    </div>
+
+    <div class="mb-8">
+        <h2 class="text-2xl font-semibold text-gray-700 mb-4">3. 프롬프트 작성</h2>
+        <p class="text-gray-600 mb-2">자신을 표현하는 좋아하는 것, 취미, 성격 등을 100자 이하로 작성해주세요.</p>
+        <textarea id="user-prompt" maxlength="100" rows="4" placeholder="예: 조용하지만 강한 힘을 숨기고 있습니다. 책 읽기를 좋아합니다." class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 transition"></textarea>
+    </div>
+
+    <button id="submit-btn" class="w-full py-3 bg-green-500 text-white text-lg font-bold rounded-lg shadow hover:bg-green-600 transition duration-300 disabled:bg-gray-400 disabled:cursor-not-allowed" disabled>
+        캐릭터 생성하기
+    </button>
+
+    <div id="loading-spinner" class="hidden text-center mt-6">
+        <div class="inline-block w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+        <p class="text-lg font-semibold text-blue-600 mt-4">캐릭터를 생성 중입니다...</p>
+    </div>
+</div>
+{% endblock %}

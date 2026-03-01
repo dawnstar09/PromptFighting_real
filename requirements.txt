@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+python-dotenv
+openai
+opencv-python
+numpy
+deepface
+tensorflow
+pillow
+jinja2
