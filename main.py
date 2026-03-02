@@ -104,6 +104,7 @@ default_opponent_template = {
 
 opponent_character = default_opponent_template.copy()
 player_item_used = False
+current_battle_bg = "battlebg1.jpg"
 
 
 # ===========================================================
@@ -335,6 +336,8 @@ def get_character_gen_prompt(user_prompt: str, face_analysis: Dict) -> str:
 당신은 포켓몬 스타일의 RPG 캐릭터 생성 전문가입니다. 
 얼굴 감정 분석 결과를 바탕으로 독특하고 매력적인 캐릭터를 만드세요.
 
+**중요: 모든 스킬 이름(name), 스킬 설명(description), 아이템 이름(name), 아이템 설명(description)은 반드시 한국어로 작성하세요.**
+
 [사용자 정보]
 - 자기소개: "{user_prompt}"
 
@@ -359,31 +362,32 @@ def get_character_gen_prompt(user_prompt: str, face_analysis: Dict) -> str:
 
 3. **스킬(skills) 3개** - 포켓몬 기술처럼 만들기:
    ⚠️ 중요한 단계:
-   a) 먼저 캐릭터의 특성과 감정에 맞는 창의적인 스킬 이름과 설명을 자유롭게 작성
+   a) 먼저 캐릭터의 특성과 감정에 맞는 창의적인 **한국어 스킬 이름과 설명**을 자유롭게 작성
    b) 각 스킬의 느낌/효과를 분석하여 아래 타입 중 가장 어울리는 것 선택
    
    가능한 타입(attr): {recommended_types + ['fire', 'water', 'grass', 'ice', 'electric', 'psychic', 'fighting', 'dark', 'dragon', 'fairy']}
    
    - 주요 감정({dominant})을 반영한 스킬 1개 이상 포함
-   - 스킬명은 타입 이름을 직접 사용하지 말고 창의적으로 작성
-   - 각 스킬마다: name, description, attr
+   - **스킬명은 반드시 한국어로 작성** (예: "불꽃펀치", "물대포", "천둥번개", "정신파동" 등)
+   - **스킬 설명도 반드시 한국어로 작성** (효과, 모션 등)
+   - 각 스킬마다: name(한국어), description(한국어), attr(영문 타입)
 
 4. **아이템(item)**: 캐릭터에 어울리는 회복/보조 아이템 1개
-   - name, description
+   - **name: 반드시 한국어로 작성** (예: "생명의 물약", "기력회복제" 등)
+   - **description: 반드시 한국어로 작성**
 
 **반드시 아래 JSON 형식으로만 출력:**
 
 {{
-  "name": "캐릭터 이름",
   "hp": {stats['hp']},
   "max_hp": {stats['hp']},
   "attack": {stats['attack']},
   "skills": [
-    {{"name": "스킬1 이름", "description": "스킬 설명 (효과, 모션 등)", "attr": "타입"}},
-    {{"name": "스킬2 이름", "description": "스킬 설명", "attr": "타입"}},
-    {{"name": "스킬3 이름", "description": "스킬 설명", "attr": "타입"}}
+    {{"name": "한국어 스킬1 이름", "description": "한국어 스킬 설명 (효과, 모션 등)", "attr": "타입"}},
+    {{"name": "한국어 스킬2 이름", "description": "한국어 스킬 설명", "attr": "타입"}},
+    {{"name": "한국어 스킬3 이름", "description": "한국어 스킬 설명", "attr": "타입"}}
   ],
-  "item": {{"name": "아이템명", "description": "아이템 효과"}}
+  "item": {{"name": "한국어 아이템명", "description": "한국어 아이템 효과"}}
 }}
 """
 
@@ -392,11 +396,12 @@ def get_character_gen_prompt(user_prompt: str, face_analysis: Dict) -> str:
 #   전투 프롬프트 생성 (포켓몬 스타일)
 # ===========================================================
 
-def get_battle_turn_prompt(p, o, player_action_desc, opp_action_desc, player_damage, opponent_damage, player_crit, opp_crit, player_attacks_first):
+def get_battle_turn_prompt(p, o, player_action_desc, opp_action_desc, player_damage, opponent_damage, player_crit, opp_crit, player_attacks_first, is_player_healing):
     """
     포켓몬 배틀처럼 생동감 있고 빠른 템포의 전투 묘사 생성
     데미지는 이미 계산되어 전달됨
     player_attacks_first: 플레이어가 먼저 공격하는지 여부
+    is_player_healing: 플레이어가 회복 아이템을 사용했는지 여부
     """
     # 캐릭터 특성 추출 (있다면)
     player_traits = p.get('traits', [])
@@ -405,14 +410,22 @@ def get_battle_turn_prompt(p, o, player_action_desc, opp_action_desc, player_dam
     player_stats = {
         'attack': p.get('attack', 15),
         'defense': p.get('defense', 12),
-        'speed': p.get('speed', 10)
+        'speed': p.get('speed', 10),
+        'hp': p.get('hp', 100),
+        'max_hp': p.get('max_hp', 100)
     }
     
     opp_stats = {
         'attack': o.get('attack', 15),
         'defense': o.get('defense', 12),
-        'speed': o.get('speed', 10)
+        'speed': o.get('speed', 10),
+        'hp': o.get('hp', 100),
+        'max_hp': o.get('max_hp', 100)
     }
+    
+    # HP 비율 계산
+    player_hp_percent = (player_stats['hp'] / player_stats['max_hp']) * 100
+    opp_hp_percent = (opp_stats['hp'] / opp_stats['max_hp']) * 100
 
     return f"""
 포켓몬 스타일의 RPG 배틀 장면을 생성합니다.
@@ -420,33 +433,39 @@ def get_battle_turn_prompt(p, o, player_action_desc, opp_action_desc, player_dam
 
 [{'**먼저 공격: ' + p['name'] + '**' if player_attacks_first else '나중 공격: ' + p['name']}]
 - 스탯: 공격력 {player_stats['attack']} | 방어력 {player_stats['defense']} | 속도 {player_stats['speed']}
+- **현재 HP: {player_stats['hp']}/{player_stats['max_hp']} ({player_hp_percent:.0f}%)**
 - 특성: {', '.join(player_traits[:3]) if player_traits else '없음'}
 - 행동: {player_action_desc}
-- 가한 데미지: {opponent_damage}{'(크리티컬!)' if opp_crit else ''}
+- {'회복량: ' + str(opponent_damage) if is_player_healing else '가한 데미지: ' + str(opponent_damage) + ('(크리티컬!)' if opp_crit else '')}
 
 [{'**먼저 공격: ' + o['name'] + '**' if not player_attacks_first else '나중 공격: ' + o['name']}]
 - 스탯: 공격력 {opp_stats['attack']} | 방어력 {opp_stats['defense']} | 속도 {opp_stats['speed']}
+- **현재 HP: {opp_stats['hp']}/{opp_stats['max_hp']} ({opp_hp_percent:.0f}%)**
 - 특성: {', '.join(opp_traits[:3]) if opp_traits else '없음'}
 - 행동: {opp_action_desc}
 - 가한 데미지: {player_damage}{'(크리티컬!)' if player_crit else ''}
 
 [배틀 나레이션 요구사항]
-1. **narration_sentences**: 2-3개의 짧고 강렬한 문장 배열
+**반드시 모든 나레이션을 한국어로 작성하세요.**
+
+1. **narration_sentences**: 2-3개의 짧고 강렬한 **한국어** 문장 배열
    - 포켓몬 애니메이션처럼 생동감 있게
    - **반드시 속도가 빠른 캐릭터가 먼저 공격하는 순서로 묘사**
-   - 첫 번째 문장: 먼저 공격하는 캐릭터의 기술 발동
-   - 두 번째 문장: 나중에 공격하는 캐릭터의 기술 발동 또는 반격
-   - 세 번째 문장 (선택적): 결과 요약
-   - 기술 이름과 속성을 자연스럽게 포함
+   - 첫 번째 문장: 먼저 공격하는 캐릭터의 기술 발동 (한국어)
+   - 두 번째 문장: 나중에 공격하는 캐릭터의 기술 발동 또는 반격 (한국어)
+   - 세 번째 문장 (선택적): 결과 요약 (한국어)
+   - **기술 이름을 한국어로 번역하거나 한국어 표현 사용**
    - 빠른 템포로 진행 (불필요한 설명 최소화)
    - 크리티컬 히트가 있다면 특별히 강조
-   - 예시: "{p['name'] if player_attacks_first else o['name']}가/이 먼저 공격한다!", "강력한 일격이 명중했다!", "급소를 맞혔다!"
+   - 예시: "{p['name'] if player_attacks_first else o['name']}의 강력한 일격!", "급소에 명중했다!", "치명타가 작렬한다!"
 
 2. **전투 역학**:
    - 속도가 빠른 캐릭터가 먼저 공격하는 것처럼 묘사
+   - **현재 HP를 고려하여, HP가 더 높은 캐릭터가 우세하다는 느낌으로 묘사**
    - 특성을 전투에 자연스럽게 녹여내기
    - 양측 모두 피해를 입지만, 더 강한 공격이 우세하게
    - 데미지 크기에 따라 표현 강도 조절
+   - **{'플레이어가 회복 아이템을 사용했습니다. 치유/회복 관련 표현을 사용하세요.' if is_player_healing else '플레이어가 공격 스킬을 사용했습니다. 공격/데미지 표현만 사용하세요.'}**
 
 **중요**: 데미지는 이미 계산되어 제공되었으므로, 나레이션만 생성하면 됩니다.
 
@@ -596,7 +615,7 @@ async def create_character(data: CreateRequest):
             model="gpt-4o",
             response_format={"type": "json_object"},
             messages=[
-                {"role": "system", "content": "You are a Pokemon-style character creator. Output JSON only. Do NOT include 'name' field."},
+                {"role": "system", "content": "You are a Korean Pokemon-style character creator. Output JSON only. Do NOT include 'name' field. All skill names, descriptions, item names, and item descriptions must be in Korean language."},
                 {"role": "user", "content": prompt}
             ]
         )
@@ -691,7 +710,7 @@ async def delete_char(cid: str):
 
 @app.get("/battle", response_class=HTMLResponse)
 async def battle(req: Request):
-    global player_character, opponent_character, current_player_id, player_item_used
+    global player_character, opponent_character, current_player_id, player_item_used, current_battle_bg
 
     # 배경 이미지 리스트
     battle_bgs = [
@@ -707,7 +726,7 @@ async def battle(req: Request):
 
     # 랜덤 배경 1개 선택
     selected_bg = random.choice(battle_bgs)
-
+    current_battle_bg = selected_bg
 
     chars = load_characters()
 
@@ -762,6 +781,21 @@ async def battle(req: Request):
     )
     return response
 
+
+@app.get("/capture", response_class=HTMLResponse)
+async def capture(req: Request):
+    """포켓몬 포획 화면 페이지"""
+    global opponent_character, current_battle_bg
+    
+    return templates.TemplateResponse(
+        "capture.html",
+        {
+            "request": req,
+            "opponent": opponent_character,
+            "background": current_battle_bg
+        },
+        media_type="text/html; charset=utf-8"
+    )
 
 
 @app.post("/turn")
@@ -823,23 +857,25 @@ async def turn(data: TurnRequest):
         opponent_final_damage = int(opponent_base_damage * (1 - o_dmg_reduction))
 
         # AI 전투 나레이션 생성 (데미지는 이미 계산됨, 공격 순서 포함)
+        is_player_healing = (player_skill is None)  # 아이템 사용 시 회복
         prompt = get_battle_turn_prompt(
             player_character, 
             opponent_character,
             player_action_desc, 
             opp_action_desc,
             player_final_damage,
-            opponent_final_damage,
+            opponent_final_damage if player_skill else player_heal_amount,
             player_is_crit,
             opp_is_crit,
-            player_attacks_first
+            player_attacks_first,
+            is_player_healing
         )
 
         comp = client.chat.completions.create(
             model="gpt-4o",
             response_format={"type": "json_object"},
             messages=[
-                {"role": "system", "content": "You are a Pokemon battle narrator. Output JSON with narration_sentences array only."},
+                {"role": "system", "content": "You are a Korean Pokemon battle narrator. Always write narration_sentences in Korean language. Output JSON with narration_sentences array only. All text in narration_sentences must be in Korean."},
                 {"role": "user", "content": prompt}
             ],
             temperature=0.8
@@ -911,8 +947,8 @@ async def turn(data: TurnRequest):
             "after_first_attack_opponent_hp": after_first_attack_opponent_hp,
             "player_max_hp": player_character["max_hp"],
             "opponent_max_hp": opponent_character["max_hp"],
-            "player_damage": player_final_damage,
-            "opponent_damage": opponent_final_damage if player_skill else int(player_heal_amount * 3),  # 아이템 사용 시 회복량
+            "player_damage": player_final_damage * 2,  # 실제 감소량 표시
+            "opponent_damage": opponent_final_damage * 3 if player_skill else int(player_heal_amount * 3),  # 실제 감소/회복량 표시
             "player_critical": player_is_crit,
             "opponent_critical": opp_is_crit,
             "player_attacks_first": player_attacks_first,

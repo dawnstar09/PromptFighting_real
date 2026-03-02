@@ -1,0 +1,347 @@
+{% extends "base.html" %}
+
+{% block title %}포켓몬 포획{% endblock %}
+
+{% block content %}
+<style>
+    /* 포획 오버레이 전체 화면 */
+    .capture-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: transparent;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 100;
+        pointer-events: none;
+    }
+
+    .capture-instruction {
+        color: #fbbf24;
+        font-size: 1.5rem;
+        font-weight: 600;
+        text-shadow: 0 0 10px rgba(0,0,0,0.9);
+        background: rgba(0,0,0,0.6);
+        padding: 0.5rem 1.5rem;
+        border-radius: 0.5rem;
+        text-align: center;
+        animation: blink-instruction 1.5s infinite;
+        pointer-events: auto;
+    }
+
+    /* 포획 모드 시 화면 점진적 확대 효과 (긴장감 고조!) - SPACE 후 시작 */
+    @keyframes capture-zoom {
+        0% { transform: scale(1); }
+        100% { transform: scale(1.2); }
+    }
+
+    .capture-zooming .battle-scene {
+        animation: capture-zoom 5s ease-in-out forwards;
+        transform-origin: center center;
+    }
+
+    /* 포획 모드 시 캐릭터와 HP바 숨김 (포켓몬은 보임) */
+    .capture-active .pokemon-target {
+        opacity: 1 !important;
+        pointer-events: none;
+    }
+
+    .capture-active .hp-container {
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    /* 포획 대상 포켓몬 중앙 배치 */
+    .pokemon-target {
+        position: absolute;
+        left: 50%;
+        top: 45%;
+        transform: translate(-50%, -50%);
+        width: 1200px;
+        height: 1200px;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .pokemon-target img {
+        max-width: 200%;
+        max-height: 200%;
+        object-fit: contain;
+        filter: drop-shadow(0 10px 20px rgba(0,0,0,0.5));
+    }
+
+    @keyframes blink-instruction {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.3; }
+    }
+
+    /* 포획 성공 메시지 */
+    .capture-success-message {
+        display: none;
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0, 0, 0, 0.9);
+        color: #fbbf24;
+        padding: 2rem 3rem;
+        border-radius: 1rem;
+        font-size: 1.8rem;
+        font-weight: 700;
+        text-align: center;
+        z-index: 200;
+        box-shadow: 0 0 30px rgba(251, 191, 36, 0.5);
+        animation: pulse-glow 1.5s infinite;
+    }
+
+    @keyframes pulse-glow {
+        0%, 100% { box-shadow: 0 0 30px rgba(251, 191, 36, 0.5); }
+        50% { box-shadow: 0 0 50px rgba(251, 191, 36, 0.8); }
+    }
+
+    .capture-success-message.show {
+        display: block;
+    }
+
+    .pokemon-name {
+        color: #ff6b6b;
+        font-size: 2.2rem;
+        text-shadow: 0 0 10px rgba(255, 107, 107, 0.8);
+    }
+
+    .continue-hint {
+        font-size: 1rem;
+        color: #94a3b8;
+        margin-top: 1rem;
+        animation: blink-instruction 1.5s infinite;
+    }
+
+    /* 포켓볼 기본 스타일 */
+    .pokeball {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 80px;
+        height: 80px;
+        opacity: 0;
+        z-index: 50;
+    }
+
+    .pokeball:not(.hidden) {
+        opacity: 1;
+    }
+
+    /* 볼 던지기 애니메이션 - 회전하면서 위로 날아가기 */
+    @keyframes throw-ball {
+        0% {
+            transform: translate(-50%, 150%) rotate(0deg) scale(0.3);
+        }
+        100% {
+            transform: translate(-50%, -50%) rotate(2160deg) scale(0.8);
+        }
+    }
+
+    .ball-throw {
+        animation: throw-ball 1.5s ease-out forwards;
+    }
+
+    /* 볼 확대 애니메이션 */
+    @keyframes ball-enlarge {
+        0% {
+            transform: translate(-50%, -50%) scale(0.8);
+        }
+        100% {
+            transform: translate(-50%, -50%) scale(2.2);
+        }
+    }
+
+    .ball-enlarge {
+        animation: ball-enlarge 0.6s ease-out forwards;
+    }
+
+    /* 흔들림 애니메이션 - 띠링띠링띠링 효과 (크기 변화) */
+    @keyframes shake-once {
+        0% { transform: translate(-50%, -50%) rotate(0deg) scale(2.2); }
+        15% { transform: translate(-50%, -50%) rotate(-30deg) scale(2.5); }
+        30% { transform: translate(-50%, -50%) rotate(30deg) scale(2.7); }
+        45% { transform: translate(-50%, -50%) rotate(-30deg) scale(2.6); }
+        60% { transform: translate(-50%, -50%) rotate(30deg) scale(2.7); }
+        75% { transform: translate(-50%, -50%) rotate(-15deg) scale(2.5); }
+        90% { transform: translate(-50%, -50%) rotate(15deg) scale(2.3); }
+        100% { transform: translate(-50%, -50%) rotate(0deg) scale(2.2); }
+    }
+
+    .ball-shake {
+        animation: shake-once 1.2s ease-in-out;
+    }
+
+    /* 포획 성공 반짝임 (확대된 채 유지) */
+    @keyframes capture-success {
+        0% { transform: translate(-50%, -50%) scale(2.2); opacity: 1; }
+        50% { transform: translate(-50%, -50%) scale(2.5); opacity: 1; filter: brightness(2); }
+        100% { transform: translate(-50%, -50%) scale(2.5); opacity: 1; }
+    }
+
+    .ball-success {
+        animation: capture-success 0.6s ease-out forwards;
+    }
+
+    /* 포켓몬이 볼에 흡수되는 효과 */
+    .pokemon-captured {
+        opacity: 0;
+        transform: scale(0);
+        transition: all 0.8s ease-in;
+    }
+</style>
+
+<div class="battle-container max-w-4xl mx-auto">
+    <!-- 배경 장면 -->
+    <div class="battle-scene relative w-full aspect-[4/3] bg-gray-900 rounded-t-2xl overflow-hidden border-4 border-gray-800"
+         style="background-image: url('/static/images/{{ background }}'); background-size: cover; background-position: center;">
+        
+        <!-- 포켓몬 이미지 (포획 대상 - 중앙에 크게 배치) -->
+        <div class="pokemon-target">
+            <img id="capture-pokemon-img" 
+                 src="{{ opponent.portrait_url }}" 
+                 alt="{{ opponent.name }}">
+        </div>
+    </div>
+
+    <!-- 포획 오버레이 -->
+    <div class="capture-overlay">
+        <div class="capture-instruction">
+            ⭐ SPACE 키를 눌러 몬스터볼을 던지세요! ⭐
+        </div>
+
+        <!-- 포켓볼 -->
+        <div id="pokeball" class="pokeball hidden">
+            <img src="/static/images/pokeball.png" alt="Pokeball" class="w-full h-full">
+        </div>
+
+        <!-- 포획 성공 메시지 -->
+        <div id="success-message" class="capture-success-message">
+            <div>
+                🎉 포켓몬을 잡았다! 🎉<br>
+                <span class="pokemon-name" id="captured-name"></span><br>
+                넌 내꺼야!
+            </div>
+            <div class="continue-hint">SPACE 키를 눌러 계속하기</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let battleContainer, captureInstruction, pokeball, capturePokemonImg, successMessage, capturedName;
+    const opponentName = "{{ opponent.name }}";
+
+    document.addEventListener('DOMContentLoaded', () => {
+        battleContainer = document.querySelector('.battle-container');
+        captureInstruction = document.querySelector('.capture-instruction');
+        pokeball = document.getElementById('pokeball');
+        capturePokemonImg = document.getElementById('capture-pokemon-img');
+        successMessage = document.getElementById('success-message');
+        capturedName = document.getElementById('captured-name');
+        
+        // 포획 모드 활성화
+        if (battleContainer) {
+            battleContainer.classList.add('capture-active');
+        }
+        
+        // 스페이스바 이벤트 리스너
+        const handleSpace = (e) => {
+            if (e.code === "Space") {
+                e.preventDefault();
+                document.removeEventListener("keydown", handleSpace);
+                
+                // 안내 메시지 숨기기
+                if (captureInstruction) {
+                    captureInstruction.style.display = 'none';
+                }
+                
+                // SPACE 누른 후 화면 확대 시작
+                if (battleContainer) {
+                    battleContainer.classList.add("capture-zooming");
+                }
+                
+                throwPokeball();
+            }
+        };
+        
+        document.addEventListener("keydown", handleSpace);
+    });
+
+    async function throwPokeball() {
+        // 볼 던지기
+        pokeball.classList.remove('hidden');
+        pokeball.classList.add('ball-throw');
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        
+        // 포켓몬 흡수 효과
+        if (capturePokemonImg) {
+            capturePokemonImg.classList.add('pokemon-captured');
+        }
+        await new Promise(resolve => setTimeout(resolve, 1200));
+        
+        // 볼 확대
+        pokeball.classList.remove('ball-throw');
+        pokeball.classList.add('ball-enlarge');
+        await new Promise(resolve => setTimeout(resolve, 600));
+        pokeball.classList.remove('ball-enlarge');
+        
+        // 첫 번째 흔들림
+        await new Promise(resolve => setTimeout(resolve, 500));
+        pokeball.classList.add('ball-shake');
+        await new Promise(resolve => setTimeout(resolve, 1200));
+        pokeball.classList.remove('ball-shake');
+        
+        // 긴장감 1
+        await new Promise(resolve => setTimeout(resolve, 800));
+        
+        // 두 번째 흔들림
+        pokeball.classList.add('ball-shake');
+        await new Promise(resolve => setTimeout(resolve, 1200));
+        pokeball.classList.remove('ball-shake');
+        
+        // 긴장감 2
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        // 세 번째 흔들림
+        pokeball.classList.add('ball-shake');
+        await new Promise(resolve => setTimeout(resolve, 1200));
+        pokeball.classList.remove('ball-shake');
+        
+        // 최종 긴장감
+        await new Promise(resolve => setTimeout(resolve, 1200));
+        
+        // 포획 성공!
+        pokeball.classList.add('ball-success');
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        
+        // 포획 성공 메시지 표시
+        if (successMessage && capturedName) {
+            capturedName.textContent = opponentName;
+            successMessage.classList.add('show');
+            
+            // 스페이스바로 다음 화면으로
+            const handleContinue = (e) => {
+                if (e.code === "Space" || e.type === "click") {
+                    e.preventDefault();
+                    document.removeEventListener("keydown", handleContinue);
+                    successMessage.removeEventListener("click", handleContinue);
+                    window.location.href = '/characters';
+                }
+            };
+            
+            document.addEventListener("keydown", handleContinue);
+            successMessage.addEventListener("click", handleContinue);
+        }
+    }
+</script>
+{% endblock %}

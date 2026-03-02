@@ -428,10 +428,18 @@ function initBattlePage() {
             if (result.is_item_used) {
                 // 아이템 사용 시 회복 표시
                 showDamagePopup(playerSprite, result.opponent_damage, false, true);
-                await new Promise(resolve => setTimeout(resolve, 600));
+                updateHPBar('player', result.after_first_attack_player_hp, result.player_max_hp);
+                updateHPBar('opponent', result.after_first_attack_opponent_hp, result.opponent_max_hp);
+                await new Promise(resolve => setTimeout(resolve, 800));
             } else if (result.opponent_damage > 0) {
+                // 공격 모션
+                triggerAttackAnimation(playerSprite, true);
+                await new Promise(resolve => setTimeout(resolve, 400));
+                // 피격 효과 + HP 업데이트
                 triggerHitAnimation(opponentSprite);
                 showDamagePopup(opponentSprite, result.opponent_damage, result.opponent_critical);
+                updateHPBar('player', result.after_first_attack_player_hp, result.player_max_hp);
+                updateHPBar('opponent', result.after_first_attack_opponent_hp, result.opponent_max_hp);
                 if (result.opponent_critical) {
                     triggerCriticalFlash();
                 }
@@ -440,24 +448,20 @@ function initBattlePage() {
         } else {
             // 상대방이 먼저 공격
             if (result.player_damage > 0) {
+                // 공격 모션
+                triggerAttackAnimation(opponentSprite, false);
+                await new Promise(resolve => setTimeout(resolve, 400));
+                // 피격 효과 + HP 업데이트
                 triggerHitAnimation(playerSprite);
                 showDamagePopup(playerSprite, result.player_damage, result.player_critical);
+                updateHPBar('player', result.after_first_attack_player_hp, result.player_max_hp);
+                updateHPBar('opponent', result.after_first_attack_opponent_hp, result.opponent_max_hp);
                 if (result.player_critical) {
                     triggerCriticalFlash();
                 }
                 await new Promise(resolve => setTimeout(resolve, 600));
             }
         }
-
-        // HP 바 업데이트 (첫 번째 공격 후 - 중간 HP 사용)
-        updateHPBar('player', result.after_first_attack_player_hp, result.player_max_hp);
-        updateHPBar('opponent', result.after_first_attack_opponent_hp, result.opponent_max_hp);
-        await new Promise(resolve => setTimeout(resolve, 300));
-
-        // 로그 패널 표시 + 첫 번째 텍스트
-        currentSentenceIndex = 0;
-        showLogPanel();
-        logText.textContent = pendingSentences[0];
 
         // 상대가 사용한 스킬 로그
         if (result.opponent_skill_used) {
@@ -472,7 +476,23 @@ function initBattlePage() {
             return;
         }
 
-        UNLOCK();
+        // 로그 패널 표시 + 첫 번째 텍스트
+        currentSentenceIndex = 0;
+        showLogPanel();
+        logText.textContent = pendingSentences[0];
+        await new Promise(resolve => setTimeout(resolve, 1500));
+
+        // 두 번째 공격 실행
+        await handleSecondAttack(result);
+
+        // 두 번째 텍스트 표시
+        if (pendingSentences.length > 1) {
+            logText.textContent = pendingSentences[1];
+        }
+
+        // 게임이 끝나지 않았으면 턴 종료
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        endOfTurn();
     }
 
     /* --------------------------
@@ -494,6 +514,57 @@ function initBattlePage() {
         logText.textContent = pendingSentences[0];
     }
 
+    /* --------------------------
+       두 번째 공격 실행 (자동)
+    --------------------------- */
+    async function handleSecondAttack(result) {
+        const playerAttacksFirst = result.player_attacks_first !== undefined ? result.player_attacks_first : true;
+
+        // 두 번째 공격자의 공격
+        if (playerAttacksFirst) {
+            // 상대방이 반격
+            if (result.player_damage > 0) {
+                // 공격 모션
+                triggerAttackAnimation(opponentSprite, false);
+                await new Promise(resolve => setTimeout(resolve, 400));
+                // 피격 효과 + HP 업데이트
+                triggerHitAnimation(playerSprite);
+                showDamagePopup(playerSprite, result.player_damage, result.player_critical);
+                updateHPBar('player', result.player_hp, result.player_max_hp);
+                updateHPBar('opponent', result.opponent_hp, result.opponent_max_hp);
+                if (result.player_critical) {
+                    triggerCriticalFlash();
+                }
+                await new Promise(resolve => setTimeout(resolve, 600));
+            }
+        } else {
+            // 플레이어가 반격
+            if (result.is_item_used) {
+                // 아이템 사용 시 회복 표시
+                showDamagePopup(playerSprite, result.opponent_damage, false, true);
+                updateHPBar('player', result.player_hp, result.player_max_hp);
+                updateHPBar('opponent', result.opponent_hp, result.opponent_max_hp);
+                await new Promise(resolve => setTimeout(resolve, 600));
+            } else if (result.opponent_damage > 0) {
+                // 공격 모션
+                triggerAttackAnimation(playerSprite, true);
+                await new Promise(resolve => setTimeout(resolve, 400));
+                // 피격 효과 + HP 업데이트
+                triggerHitAnimation(opponentSprite);
+                showDamagePopup(opponentSprite, result.opponent_damage, result.opponent_critical);
+                updateHPBar('player', result.player_hp, result.player_max_hp);
+                updateHPBar('opponent', result.opponent_hp, result.opponent_max_hp);
+                if (result.opponent_critical) {
+                    triggerCriticalFlash();
+                }
+                await new Promise(resolve => setTimeout(resolve, 600));
+            }
+        }
+    }
+
+    /* --------------------------
+       내레이션 수동 진행
+    --------------------------- */
     async function handleNextSentence() {
         currentSentenceIndex++;
 
@@ -517,22 +588,30 @@ function initBattlePage() {
             if (playerAttacksFirst) {
                 // 상대방이 반격
                 if (result.player_damage > 0) {
+                    // 공격 모션
+                    triggerAttackAnimation(opponentSprite, false);
+                    await new Promise(resolve => setTimeout(resolve, 400));
+                    // 피격 효과 (항상 흔들림)
                     triggerHitAnimation(playerSprite);
                     showDamagePopup(playerSprite, result.player_damage, result.player_critical);
                     if (result.player_critical) {
                         triggerCriticalFlash();
                     }
-                    await new Promise(resolve => setTimeout(resolve, 600));
+                    await new Promise(resolve => setTimeout(resolve, 400));
                 }
             } else {
                 // 플레이어가 반격
                 if (result.opponent_damage > 0) {
+                    // 공격 모션
+                    triggerAttackAnimation(playerSprite, true);
+                    await new Promise(resolve => setTimeout(resolve, 400));
+                    // 피격 효과 (항상 흔들림)
                     triggerHitAnimation(opponentSprite);
                     showDamagePopup(opponentSprite, result.opponent_damage, result.opponent_critical);
                     if (result.opponent_critical) {
                         triggerCriticalFlash();
                     }
-                    await new Promise(resolve => setTimeout(resolve, 600));
+                    await new Promise(resolve => setTimeout(resolve, 400));
                 }
             }
 
@@ -677,6 +756,16 @@ function initBattlePage() {
     }
 
     /* --------------------------
+       공격 모션
+    --------------------------- */
+    function triggerAttackAnimation(sprite, isPlayer) {
+        const animClass = isPlayer ? "attack-right" : "attack-left";
+        sprite.classList.remove(animClass);
+        void sprite.offsetWidth;
+        sprite.classList.add(animClass);
+    }
+
+    /* --------------------------
        아이템 사용 후 비활성화
     --------------------------- */
     function updateItemState() {
@@ -702,17 +791,189 @@ function initBattlePage() {
        게임 오버
     --------------------------- */
     function showGameOver(winner) {
-        let txt = "";
+        // 플레이어 승리 시 승리 메시지와 포획 버튼 표시
         if (winner === "player") {
-            txt = "🎉 승리했습니다! 🎉";
+            let txt = "🏆 승리! 🏆";
+            winnerText.textContent = txt;
             winnerText.className = "text-4xl font-bold mb-6 text-green-600";
-        } else {
-            txt = "패배했습니다...";
-            winnerText.className = "text-4xl font-bold mb-6 text-red-600";
+            
+            // 포획 버튼 표시
+            const captureButton = document.getElementById("capture-button");
+            if (captureButton) {
+                captureButton.classList.remove("hidden");
+            }
+            
+            gameOverModal.classList.remove("hidden");
+            gameOverModal.classList.add("flex");
+            return;
         }
+
+        // 패배 시 바로 게임 오버 모달
+        let txt = "패배했습니다...";
         winnerText.textContent = txt;
+        winnerText.className = "text-4xl font-bold mb-6 text-red-600";
 
         gameOverModal.classList.remove("hidden");
         gameOverModal.classList.add("flex");
+    }
+
+    /* --------------------------
+       포획 화면
+    --------------------------- */
+    function showCaptureScreen() {
+        const captureScreen = document.getElementById("capture-screen");
+        const capturePokemonImg = document.getElementById("capture-pokemon-img");
+        const opponentImg = document.querySelector("#opponent-sprite img");
+        
+        // 상대 포켓몬 이미지 설정
+        capturePokemonImg.src = opponentImg.src;
+        capturePokemonImg.alt = opponentImg.alt;
+        
+        // 배틀 씬에 포획 모드 클래스 추가 (캐릭터들 숨김)
+        const battleContainer = document.querySelector(".battle-container");
+        if (battleContainer) {
+            battleContainer.classList.add("capture-active");
+        }
+        
+        // 포획 화면 표시
+        captureScreen.classList.remove("hidden");
+        
+        // 스페이스바 이벤트 리스너
+        const handleSpace = (e) => {
+            if (e.code === "Space") {
+                e.preventDefault();
+                document.removeEventListener("keydown", handleSpace);
+                // SPACE 누른 후 화면 확대 시작
+                if (battleContainer) {
+                    battleContainer.classList.add("capture-zooming");
+                }
+                throwPokeball();
+            }
+        };
+        
+        document.addEventListener("keydown", handleSpace);
+    }
+
+    async function throwPokeball() {
+        const pokeball = document.getElementById("pokeball");
+        const capturePokemon = document.getElementById("capture-pokemon");
+        const captureInstruction = document.querySelector(".capture-instruction");
+        
+        // 안내 메시지 숨기기
+        captureInstruction.style.display = "none";
+        
+        // 몬스터볼 표시 및 던지기 (회전 많이!)
+        pokeball.classList.remove("hidden");
+        pokeball.classList.add("ball-throw");
+        
+        // 1.5초 후 포켓몬 흡수
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        capturePokemon.classList.add("pokemon-captured");
+        
+        // 0.8초 후 흡수 완료, 볼 확대!
+        await new Promise(resolve => setTimeout(resolve, 800));
+        pokeball.classList.remove("ball-throw");
+        pokeball.classList.add("ball-enlarge");
+        
+        // 0.3초 확대 애니메이션 대기
+        await new Promise(resolve => setTimeout(resolve, 300));
+        pokeball.classList.remove("ball-enlarge");
+        
+        // 잠깐 멈춤 후 첫 번째 흔들림 - 띠링!
+        await new Promise(resolve => setTimeout(resolve, 200));
+        pokeball.classList.add("ball-shake");
+        await new Promise(resolve => setTimeout(resolve, 800));
+        pokeball.classList.remove("ball-shake");
+        
+        // 긴장감! 좀 더 긴 멈춤
+        await new Promise(resolve => setTimeout(resolve, 400));
+        
+        // 두 번째 흔들림 - 띠링!
+        pokeball.classList.add("ball-shake");
+        await new Promise(resolve => setTimeout(resolve, 800));
+        pokeball.classList.remove("ball-shake");
+        
+        // 더 긴장되는 멈춤...
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        // 세 번째 흔들림 - 띠링!
+        pokeball.classList.add("ball-shake");
+        await new Promise(resolve => setTimeout(resolve, 800));
+        pokeball.classList.remove("ball-shake");
+        
+        // 마지막 숨죽이는 순간...
+        await new Promise(resolve => setTimeout(resolve, 600));
+        
+        // 성공 이펙트 - 착!
+        pokeball.classList.add("ball-success");
+        await new Promise(resolve => setTimeout(resolve, 400));
+        
+        showCaptureSuccess();
+    }
+
+    function showCaptureSuccess() {
+        const captureScreen = document.getElementById("capture-screen");
+        captureScreen.classList.add("hidden");
+        
+        // 캐릭터 다시 보이게 & 확대 효과 제거
+        const battleContainer = document.querySelector(".battle-container");
+        if (battleContainer) {
+            battleContainer.classList.remove("capture-active");
+            battleContainer.classList.remove("capture-zooming");
+        }
+        
+        // 포획한 포켓몬을 localStorage에 저장
+        saveCapturedPokemon();
+        
+        // 승리 모달 표시
+        let txt = "🎉 승리! 포켓몬을 잡았다! 🎉";
+        winnerText.textContent = txt;
+        winnerText.className = "text-4xl font-bold mb-6 text-green-600";
+        
+        // 포획 버튼 숨기고 도감 보기 버튼 표시
+        const captureButton = document.getElementById("capture-button");
+        if (captureButton) {
+            captureButton.classList.add("hidden");
+        }
+        
+        const pokedexButton = document.getElementById("pokedex-button");
+        if (pokedexButton) {
+            pokedexButton.classList.remove("hidden");
+        }
+
+        gameOverModal.classList.remove("hidden");
+        gameOverModal.classList.add("flex");
+    }
+    
+    // 포획한 포켓몬을 localStorage에 저장
+    function saveCapturedPokemon() {
+        try {
+            const opponentData = window.opponentData;
+            if (!opponentData) return;
+            
+            // 기존 포획 목록 가져오기
+            const captured = JSON.parse(localStorage.getItem('capturedPokemon') || '[]');
+            
+            // 현재 날짜/시간
+            const now = new Date();
+            const capturedDate = now.toLocaleString('ko-KR');
+            
+            // 포켓몬 정보 추가
+            captured.push({
+                name: opponentData.name,
+                portrait: opponentData.portrait,
+                hp: opponentData.max_hp,
+                max_hp: opponentData.max_hp,
+                attack: opponentData.attack,
+                defense: opponentData.defense,
+                speed: opponentData.speed,
+                capturedDate: capturedDate
+            });
+            
+            // localStorage에 저장
+            localStorage.setItem('capturedPokemon', JSON.stringify(captured));
+        } catch (error) {
+            console.error('포켓몬 저장 실패:', error);
+        }
     }
 }

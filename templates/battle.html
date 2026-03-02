@@ -19,14 +19,15 @@
 
     @keyframes hit-shake {
         0% { transform: translateX(0); }
-        25% { transform: translateX(-8px); }
-        50% { transform: translateX(8px); }
-        75% { transform: translateX(-4px); }
+        20% { transform: translateX(-12px); }
+        40% { transform: translateX(12px); }
+        60% { transform: translateX(-10px); }
+        80% { transform: translateX(8px); }
         100% { transform: translateX(0); }
     }
 
     .hit-shake {
-        animation: hit-shake 0.25s ease-in-out;
+        animation: hit-shake 0.3s ease-in-out;
     }
 
     @keyframes crit-flash {
@@ -104,7 +105,183 @@
         z-index: 40;
         opacity: 0.7;
     }
+
+    /* 공격 모션 - 왼쪽 캐릭터(플레이어)가 오른쪽으로 */
+    @keyframes attack-forward-right {
+        0% { transform: translateX(0) scale(1); }
+        30% { transform: translateX(80px) scale(1.15); }
+        70% { transform: translateX(80px) scale(1.15); }
+        100% { transform: translateX(0) scale(1); }
+    }
+
+    /* 공격 모션 - 오른쪽 캐릭터(상대)가 왼쪽으로 */
+    @keyframes attack-forward-left {
+        0% { transform: translateX(0) scale(1); }
+        30% { transform: translateX(-80px) scale(1.15); }
+        70% { transform: translateX(-80px) scale(1.15); }
+        100% { transform: translateX(0) scale(1); }
+    }
+
+    .attack-right {
+        animation: attack-forward-right 0.6s ease-in-out;
+    }
+
+    .attack-left {
+        animation: attack-forward-left 0.6s ease-in-out;
+    }
+
+    /* 포획 화면 - 배경 투명하게 (전장 그대로 보이게) */
+    .capture-overlay {
+        position: fixed;
+        inset: 0;
+        background: transparent;
+        z-index: 100;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+    }
+
+    .capture-overlay:not(.hidden) {
+        display: flex;
+    }
+
+    /* 포획 화면 활성 시 캐릭터 숨기기 */
+    .capture-active .battle-scene .sprite {
+        opacity: 0 !important;
+        transition: opacity 0.3s;
+    }
+
+    /* 포획 화면 활성 시 HP 바도 숨기기 */
+    .capture-active .hp-container {
+        opacity: 0 !important;
+        transition: opacity 0.3s;
+    }
+
+    /* 포획 모드 시 화면 점진적 확대 효과 (긴장감 고조!) - SPACE 후 시작 */
+    @keyframes capture-zoom {
+        0% { transform: scale(1); }
+        100% { transform: scale(1.2); }
+    }
+
+    .capture-zooming .battle-scene {
+        animation: capture-zoom 5s ease-in-out forwards;
+        transform-origin: center center;
+    }
+
+    .capture-pokemon {
+        width: 300px;
+        height: 300px;
+        margin-bottom: 2rem;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .capture-message {
+        display: none;
+    }
+
+    .capture-instruction {
+        display: none;
+    }
+
+    /* 몬스터볼 */
+    .pokeball {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 80px;
+        height: 80px;
+        font-size: 80px;
+        z-index: 101;
+        opacity: 0;
+    }
+
+    .pokeball:not(.hidden) {
+        opacity: 1;
+    }
+
+    @keyframes throw-ball {
+        0% {
+            transform: translate(-50%, 150%) rotate(0deg) scale(0.3);
+            opacity: 1;
+        }
+        60% {
+            transform: translate(-50%, -50%) rotate(1440deg) scale(0.8);
+        }
+        100% {
+            transform: translate(-50%, -50%) rotate(2160deg) scale(0.8);
+        }
+    }
+
+    .ball-throw {
+        animation: throw-ball 1.5s ease-out forwards;
+    }
+
+    /* 포획 후 볼 확대 애니메이션 */
+    @keyframes ball-enlarge {
+        0% {
+            transform: translate(-50%, -50%) scale(0.8);
+        }
+        100% {
+            transform: translate(-50%, -50%) scale(1.5);
+        }
+    }
+
+    .ball-enlarge {
+        animation: ball-enlarge 0.3s ease-out forwards;
+    }
+
+    @keyframes pokemon-capture {
+        0% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.5; transform: scale(0.5); }
+        100% { opacity: 0; transform: scale(0.1); }
+    }
+
+    .pokemon-captured {
+        animation: pokemon-capture 0.8s ease-in forwards;
+    }
+
+    /* 흔들림 애니메이션 - 띠링띠링띠링 효과 (크기 일정 유지) */
+    @keyframes shake-once {
+        0% { transform: translate(-50%, -50%) rotate(0deg) scale(1.5); }
+        15% { transform: translate(-50%, -50%) rotate(-30deg) scale(1.5); }
+        30% { transform: translate(-50%, -50%) rotate(30deg) scale(1.5); }
+        45% { transform: translate(-50%, -50%) rotate(-30deg) scale(1.5); }
+        60% { transform: translate(-50%, -50%) rotate(30deg) scale(1.5); }
+        75% { transform: translate(-50%, -50%) rotate(-15deg) scale(1.5); }
+        90% { transform: translate(-50%, -50%) rotate(15deg) scale(1.5); }
+        100% { transform: translate(-50%, -50%) rotate(0deg) scale(1.5); }
+    }
+
+    .ball-shake {
+        animation: shake-once 0.8s ease-in-out;
+    }
+
+    /* 포획 성공 반짝임 (확대된 볼) */
+    @keyframes capture-success {
+        0% { transform: translate(-50%, -50%) scale(1.5); opacity: 1; }
+        50% { transform: translate(-50%, -50%) scale(1.7); opacity: 1; filter: brightness(2); }
+        100% { transform: translate(-50%, -50%) scale(1.5); opacity: 1; }
+    }
+
+    .ball-success {
+        animation: capture-success 0.3s ease-out;
+    }
 </style>
+
+<script>
+    // 상대 포켓몬 데이터를 전역 변수로 저장 (포획 시 사용)
+    window.opponentData = {
+        name: "{{ opponent.name }}",
+        portrait: "{{ opponent.portrait }}",
+        max_hp: "{{ opponent.max_hp }}",
+        attack: "{{ opponent.attack }}",
+        defense: "{{ opponent.get('defense', 12) }}",
+        speed: "{{ opponent.get('speed', 10) }}"
+    };
+</script>
 
 <div class="battle-container max-w-4xl mx-auto">
     <h1 class="text-4xl font-bold text-center text-red-600 mb-6">1v1 전투</h1>
@@ -223,15 +400,38 @@
         </div>
     </div>
 
+    <!-- 포획 화면 -->
+    <div id="capture-screen" class="capture-overlay hidden">
+        <div id="capture-pokemon" class="capture-pokemon">
+            <img id="capture-pokemon-img" src="" alt="" class="w-full h-full object-contain">
+        </div>
+        <div class="capture-message">축하합니다!</div>
+        <div class="capture-instruction">⭐ SPACE 키를 눌러 몬스터볼을 던지세요! ⭐</div>
+        <div id="pokeball" class="pokeball hidden">
+            <img src="/static/images/pokeball.png" alt="Pokeball" style="width: 100%; height: 100%;">
+        </div>
+    </div>
+
     <!-- 게임 오버 모달 -->
     <div id="game-over-modal" class="hidden fixed inset-0 bg-black bg-opacity-70 flex justify-center items-center z-50">
         <div class="modal-content bg-white p-10 rounded-lg shadow-2xl text-center max-w-md w-full mx-4">
             <h2 id="winner-text" class="text-4xl font-bold mb-6"></h2>
             <p class="text-lg text-gray-700 mb-8">전투가 종료되었습니다.</p>
-            <a href="/"
-               class="px-8 py-3 bg-blue-600 text-white text-lg font-semibold rounded-lg shadow hover:bg-blue-700 transition">
-                처음으로 돌아가기
-            </a>
+            <div class="space-y-4">
+                <button id="capture-button"
+                   onclick="window.location.href='/capture'"
+                   class="hidden w-full px-8 py-4 bg-gradient-to-r from-red-500 to-pink-500 text-white text-xl font-bold rounded-lg shadow-lg hover:from-red-600 hover:to-pink-600 transition transform hover:scale-105">
+                    👾 포켓몬 포획하기 👾
+                </button>
+                <a id="pokedex-button" href="/pokedex"
+                   class="hidden block px-8 py-3 bg-green-600 text-white text-lg font-semibold rounded-lg shadow hover:bg-green-700 transition">
+                    🎮 포켓몬 도감 보기
+                </a>
+                <a href="/"
+                   class="block px-8 py-3 bg-blue-600 text-white text-lg font-semibold rounded-lg shadow hover:bg-blue-700 transition">
+                    처음으로 돌아가기
+                </a>
+            </div>
         </div>
     </div>
 </div>
