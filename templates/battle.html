@@ -17,23 +17,45 @@
         transition: width 0.3s ease-out;
     }
 
-    @keyframes hit-shake {
-        0% { transform: translateX(0); }
-        20% { transform: translateX(-12px); }
-        40% { transform: translateX(12px); }
-        60% { transform: translateX(-10px); }
-        80% { transform: translateX(8px); }
-        100% { transform: translateX(0); }
+    /* 피격: 포켓몬 게임 스타일 흰색 3번 깜빡임 */
+    @keyframes hit-blink {
+        0%   { filter: brightness(1) saturate(1); }
+        12%  { filter: brightness(100) saturate(0); }
+        28%  { filter: brightness(1)   saturate(1); }
+        47%  { filter: brightness(100) saturate(0); }
+        63%  { filter: brightness(1)   saturate(1); }
+        80%  { filter: brightness(40)  saturate(0); }
+        100% { filter: brightness(1)   saturate(1); }
     }
 
-    .hit-shake {
-        animation: hit-shake 0.3s ease-in-out;
+    .hit-blink { animation: hit-blink 0.45s ease-out; }
+
+    /* 피격 뒤로 밀림 */
+    @keyframes hit-recoil-right {
+        0%   { transform: translateX(0)    scaleX(1);    }
+        25%  { transform: translateX(22px) scaleX(0.86); }
+        55%  { transform: translateX(-7px) scaleX(1.05); }
+        80%  { transform: translateX(3px)  scaleX(0.98); }
+        100% { transform: translateX(0)    scaleX(1);    }
     }
+
+    @keyframes hit-recoil-left {
+        0%   { transform: translateX(0)     scaleX(1);    }
+        25%  { transform: translateX(-22px) scaleX(0.86); }
+        55%  { transform: translateX(7px)   scaleX(1.05); }
+        80%  { transform: translateX(-3px)  scaleX(0.98); }
+        100% { transform: translateX(0)     scaleX(1);    }
+    }
+
+    .hit-recoil-right { animation: hit-recoil-right 0.42s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
+    .hit-recoil-left  { animation: hit-recoil-left  0.42s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
 
     @keyframes crit-flash {
-        0%   { opacity: 0; }
-        20%  { opacity: 0.7; }
-        100% { opacity: 0; }
+        0%   { opacity: 0;   }
+        8%   { opacity: 0.9; }
+        22%  { opacity: 0.1; }
+        36%  { opacity: 0.8; }
+        100% { opacity: 0;   }
     }
 
     .crit-effect {
@@ -42,7 +64,7 @@
         background: white;
         opacity: 0;
         pointer-events: none;
-        animation: crit-flash 0.25s ease-out forwards;
+        animation: crit-flash 0.5s ease-out forwards;
         z-index: 50;
     }
 
@@ -56,79 +78,79 @@
     }
 
     @keyframes damage-pop {
-        0% {
-            opacity: 0;
-            transform: translate(-50%, 10px) scale(0.8);
-        }
-        20% {
-            opacity: 1;
-            transform: translate(-50%, -4px) scale(1.1);
-        }
-        100% {
-            opacity: 0;
-            transform: translate(-50%, -40px) scale(1.0);
-        }
+        0%   { opacity: 0; transform: translate(-50%, 0)     scale(0.2); }
+        12%  { opacity: 1; transform: translate(-50%, -8px)  scale(1.6); }
+        32%  { opacity: 1; transform: translate(-50%, -12px) scale(1.0); }
+        100% { opacity: 0; transform: translate(-50%, -58px) scale(0.9); }
     }
 
     .damage-popup {
         position: absolute;
-        top: -10px;
+        top: 10px;
         left: 50%;
-        transform: translateX(-50%);
-        font-weight: 800;
-        font-size: 1.25rem;
-        color: #f97373;
-        text-shadow: 0 0 6px rgba(0,0,0,0.6);
-        animation: damage-pop 0.6s ease-out forwards;
+        font-weight: 900;
+        font-size: 1.5rem;
+        color: #ffffff;
+        text-shadow: 0 2px 0 #000, 0 0 10px rgba(0,0,0,0.9);
+        animation: damage-pop 0.8s ease-out forwards;
         pointer-events: none;
         z-index: 30;
+        white-space: nowrap;
+        letter-spacing: -0.02em;
     }
 
     @keyframes ring-wave {
-        0% {
-            opacity: 0.6;
-            transform: scale(0.6);
-        }
-        100% {
-            opacity: 0;
-            transform: scale(2.2);
-        }
+        0%   { opacity: 0.85; transform: translate(-50%, -50%) scale(0.4); }
+        100% { opacity: 0;    transform: translate(-50%, -50%) scale(2.4); }
     }
 
     .skill-ring {
         position: absolute;
+        left: 50%;
+        top: 50%;
         width: 120px;
         height: 120px;
         border-radius: 9999px;
-        animation: ring-wave 0.6s ease-out forwards;
+        animation: ring-wave 0.65s ease-out forwards;
         pointer-events: none;
         z-index: 40;
-        opacity: 0.7;
     }
 
-    /* 공격 모션 - 왼쪽 캐릭터(플레이어)가 오른쪽으로 */
+    /* 공격 모션 - 플레이어(왼쪽)가 오른쪽으로 돌진 */
     @keyframes attack-forward-right {
-        0% { transform: translateX(0) scale(1); }
-        30% { transform: translateX(80px) scale(1.15); }
-        70% { transform: translateX(80px) scale(1.15); }
-        100% { transform: translateX(0) scale(1); }
+        0%   { transform: translateX(0)     scale(1);    }
+        14%  { transform: translateX(-14px) scale(0.91); } /* 힘 모으기 */
+        48%  { transform: translateX(100px) scale(1.2);  } /* 돌진 */
+        64%  { transform: translateX(100px) scale(1.2);  } /* 임팩트 */
+        84%  { transform: translateX(-8px)  scale(0.97); } /* 튕겨남 */
+        100% { transform: translateX(0)     scale(1);    }
     }
 
-    /* 공격 모션 - 오른쪽 캐릭터(상대)가 왼쪽으로 */
+    /* 공격 모션 - 상대(오른쪽)가 왼쪽으로 돌진 */
     @keyframes attack-forward-left {
-        0% { transform: translateX(0) scale(1); }
-        30% { transform: translateX(-80px) scale(1.15); }
-        70% { transform: translateX(-80px) scale(1.15); }
-        100% { transform: translateX(0) scale(1); }
+        0%   { transform: translateX(0)      scale(1);    }
+        14%  { transform: translateX(14px)   scale(0.91); }
+        48%  { transform: translateX(-100px) scale(1.2);  }
+        64%  { transform: translateX(-100px) scale(1.2);  }
+        84%  { transform: translateX(8px)    scale(0.97); }
+        100% { transform: translateX(0)      scale(1);    }
     }
 
-    .attack-right {
-        animation: attack-forward-right 0.6s ease-in-out;
+    .attack-right { animation: attack-forward-right 0.52s cubic-bezier(0.22, 1, 0.36, 1); }
+    .attack-left  { animation: attack-forward-left  0.52s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    /* 화면 흔들림 */
+    @keyframes scene-shake {
+        0%   { transform: translate(0, 0);    }
+        16%  { transform: translate(-7px, 4px);  }
+        33%  { transform: translate(6px, -5px);  }
+        50%  { transform: translate(-5px, 3px);  }
+        67%  { transform: translate(4px, -2px);  }
+        83%  { transform: translate(-2px, 1px);  }
+        100% { transform: translate(0, 0);    }
     }
 
-    .attack-left {
-        animation: attack-forward-left 0.6s ease-in-out;
-    }
+    .scene-shake { animation: scene-shake 0.38s ease-out; }
 
     /* 포획 화면 - 배경 투명하게 (전장 그대로 보이게) */
     .capture-overlay {

@@ -1,53 +1,5 @@
 [
   {
-    "hp": 107,
-    "max_hp": 107,
-    "attack": 10,
-    "skills": [
-      {
-        "name": "Bright Aura",
-        "description": "Releases a radiant light that boosts ally's spirits and slightly heals them. The light is so bright that it distracts enemies momentarily.",
-        "attr": "fairy"
-      },
-      {
-        "name": "Electric Cheer",
-        "description": "A burst of joyful electricity shocks opponents with a surprising jolt while energizing the caster. The shock is infused with laughter, causing opponents to grin uncontrollably.",
-        "attr": "electric"
-      },
-      {
-        "name": "Mindful Harmony",
-        "description": "Channels psychic power to establish a mental connection with allies, improving their focus and resistance to negative emotions. The calming aura helps maintain balance in chaotic battles.",
-        "attr": "psychic"
-      }
-    ],
-    "item": {
-      "name": "Sparkling Elixir",
-      "description": "A shimmering bottle of revitalizing liquid that fully restores health and amplifies happiness for a short period."
-    },
-    "name": "이게 왜 행복인데",
-    "id": "f711caf2-1368-4cb1-8133-000de35bce6f",
-    "defense": 8,
-    "speed": 11,
-    "user_prompt": "그는 긍정적이며 빛이나고 누구보다 잘생겼고 누구보다 못생겼다",
-    "portrait_url": "/static/portraits/6c489859-0b02-46c0-8248-d1101ba931fd.jpg",
-    "dominant_emotion": "happy",
-    "traits": [
-      "쾌활한",
-      "밝은",
-      "균형잡힌",
-      "특별한"
-    ],
-    "emotions": {
-      "angry": 0.0010072727454826236,
-      "disgust": 1.0125659173354506e-05,
-      "fear": 1.669978380203247,
-      "happy": 69.00688171386719,
-      "sad": 0.21983575820922852,
-      "surprise": 4.564757347106934,
-      "neutral": 24.537532806396484
-    }
-  },
-  {
     "hp": 100,
     "max_hp": 100,
     "attack": 15,
@@ -141,6 +93,54 @@
       "sad": 10.0,
       "surprise": 10.0,
       "neutral": 40.0
+    }
+  },
+  {
+    "hp": 70,
+    "max_hp": 70,
+    "attack": 10,
+    "skills": [
+      {
+        "name": "전설의 수행",
+        "description": "수행평가를 전설적으로 해내는 힘을 발산하여 상대를 혼란에 빠뜨린다.",
+        "attr": "psychic"
+      },
+      {
+        "name": "평가의 극한",
+        "description": "수행평가의 모든 내용을 순식간에 파악하여 적의 약점을 찾아낸다.",
+        "attr": "psychic"
+      },
+      {
+        "name": "나가버린 정신",
+        "description": "정신이 나가버린듯한 모습을 연출하여 적의 주의를 끌고 방어를 무너뜨린다.",
+        "attr": "dark"
+      }
+    ],
+    "item": {
+      "name": "비상 수행공책",
+      "description": "긴급하게 수행평가를 정리하여 스킬 적중률을 높여준다."
+    },
+    "name": "자사고의 전설",
+    "id": "a7ead9f2-9b29-4c84-9546-eea36abf52e6",
+    "defense": 10,
+    "speed": 10,
+    "user_prompt": "나는야 자사고의 전설 수행평가 때문에 정신이 나가있지",
+    "portrait_url": "/static/portraits/da0493ec-72df-4598-ac0c-791b405dce3c.jpg",
+    "dominant_emotion": "fear",
+    "traits": [
+      "신중한",
+      "방어적인",
+      "민첩한",
+      "특별한"
+    ],
+    "emotions": {
+      "angry": 0.028981227427721024,
+      "disgust": 2.25736694119405e-05,
+      "fear": 61.58126449584961,
+      "happy": 0.01687668450176716,
+      "sad": 0.028457483276724815,
+      "surprise": 38.13564682006836,
+      "neutral": 0.20876015722751617
     }
   }
 ]

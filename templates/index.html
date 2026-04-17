@@ -1,7 +1,27 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="max-w-3xl mx-auto bg-white p-10 rounded-lg shadow-xl text-center">
+<style>
+    body {
+        position: relative;
+    }
+    .index-bg {
+        position: fixed;
+        inset: 0;
+        background: url('/static/images/뒷배경.png') center center / cover no-repeat;
+        opacity: 0.5;
+        pointer-events: none;
+        z-index: 0;
+    }
+    .index-content {
+        position: relative;
+        z-index: 1;
+    }
+</style>
+
+<div class="index-bg"></div>
+
+<div class="index-content max-w-3xl mx-auto bg-white/90 p-10 rounded-lg shadow-xl text-center">
     <h1 class="text-4xl font-bold text-center text-blue-600 mb-6">
         나만의 AI 캐릭터 생성 및 전투
     </h1>
@@ -20,5 +40,5 @@
             등록된 캐릭터 보기
         </a>
     </div>
-</div>
+    </div>
 {% endblock %}

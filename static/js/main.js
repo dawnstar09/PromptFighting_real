@@ -688,28 +688,24 @@ function initBattlePage() {
     --------------------------- */
     function showDamagePopup(targetSprite, dmg, isCritical = false, isHeal = false) {
         const pop = document.createElement('div');
-        pop.className = "damage-popup";
-        
-        if (isHeal) {
-            // 회복 표시
-            pop.textContent = "+" + dmg;
-            pop.style.color = "#00ff00";
-            pop.style.fontSize = "1.8rem";
-            pop.style.fontWeight = "900";
-            pop.style.textShadow = "0 0 10px #00ff00, 0 0 20px #00ff00";
-        } else if (isCritical) {
-            pop.textContent = "CRITICAL! -" + dmg;
-            pop.style.color = "#ff0000";
-            pop.style.fontSize = "2rem";
-            pop.style.fontWeight = "900";
-            pop.style.textShadow = "0 0 10px #ff0000, 0 0 20px #ff0000";
-        } else {
-            pop.textContent = "-" + dmg;
-        }
-        
-        targetSprite.appendChild(pop);
+        pop.className = 'damage-popup';
 
-        setTimeout(() => pop.remove(), 650);
+        if (isHeal) {
+            pop.textContent = '+' + dmg;
+            pop.style.color = '#4ade80';
+            pop.style.fontSize = '1.8rem';
+            pop.style.textShadow = '0 2px 0 #000, 0 0 14px #22c55e';
+        } else if (isCritical) {
+            pop.textContent = 'CRITICAL! ' + dmg;
+            pop.style.color = '#fde047';
+            pop.style.fontSize = '1.5rem';
+            pop.style.textShadow = '0 2px 0 #000, 0 0 14px #eab308, 0 0 28px #ca8a04';
+        } else {
+            pop.textContent = dmg;
+        }
+
+        targetSprite.appendChild(pop);
+        setTimeout(() => pop.remove(), 850);
     }
 
     /* --------------------------
@@ -720,6 +716,7 @@ function initBattlePage() {
         critFlash.classList.remove('crit-effect');
         void critFlash.offsetWidth;
         critFlash.classList.add('crit-effect');
+        triggerScreenShake();
     }
 
     /* --------------------------
@@ -727,32 +724,69 @@ function initBattlePage() {
     --------------------------- */
     function createSkillRing(attr, sprite) {
         const colorMap = {
-            fire: "#ff4d4d",
-            water: "#4da6ff",
-            grass: "#4dff88",
-            ice: "#66ffff",
-            light: "#ffe066",
-            dark: "#555599",
-            punch: "#ff884d"
+            fire:     "#ff5533",
+            water:    "#3399ff",
+            grass:    "#33dd66",
+            ice:      "#66ffee",
+            electric: "#ffdd00",
+            psychic:  "#ff55aa",
+            fighting: "#cc4400",
+            dark:     "#6644bb",
+            fairy:    "#ff99cc",
+            normal:   "#bbbbbb",
+            light:    "#ffff88",
+            punch:    "#ff8833"
         };
 
-        const ring = document.createElement('div');
-        ring.className = "skill-ring";
-        ring.style.background = colorMap[attr] || "white";
-        ring.style.opacity = "0.5";
+        const color = colorMap[attr] || "#ffffff";
 
-        sprite.appendChild(ring);
-
-        setTimeout(() => ring.remove(), 600);
+        // 두 개 링을 시차(180ms)를 두고 생성
+        [0, 180].forEach(delay => {
+            const ring = document.createElement('div');
+            ring.className = 'skill-ring';
+            ring.style.background = color;
+            ring.style.animationDelay = delay + 'ms';
+            sprite.appendChild(ring);
+            setTimeout(() => ring.remove(), 750 + delay);
+        });
     }
 
     /* --------------------------
-       피격 흔들림
+       화면 흔들림
+    --------------------------- */
+    function triggerScreenShake() {
+        const scene = document.querySelector('.battle-scene');
+        if (!scene) return;
+        scene.classList.remove('scene-shake');
+        void scene.offsetWidth;
+        scene.classList.add('scene-shake');
+        setTimeout(() => scene.classList.remove('scene-shake'), 400);
+    }
+
+    /* --------------------------
+       피격 효과 (흰색 깜빡임 + 밀림 + 화면흔들)
     --------------------------- */
     function triggerHitAnimation(sprite) {
-        sprite.classList.remove("hit-shake");
+        const img = sprite.querySelector('img');
+        const isOpponent = sprite === opponentSprite;
+        const recoilClass = isOpponent ? 'hit-recoil-right' : 'hit-recoil-left';
+
+        // 흰색 깜빡임 (포켓몬 HG/SS 스타일)
+        if (img) {
+            img.classList.remove('hit-blink');
+            void img.offsetWidth;
+            img.classList.add('hit-blink');
+            setTimeout(() => img.classList.remove('hit-blink'), 500);
+        }
+
+        // 뒤로 밀림
+        sprite.classList.remove(recoilClass);
         void sprite.offsetWidth;
-        sprite.classList.add("hit-shake");
+        sprite.classList.add(recoilClass);
+        setTimeout(() => sprite.classList.remove(recoilClass), 460);
+
+        // 화면 흔들림
+        triggerScreenShake();
     }
 
     /* --------------------------

@@ -306,88 +306,85 @@ def generate_emotion_description(emotions: Dict[str, float], dominant: str) -> s
 #   캐릭터 생성 프롬프트
 # ===========================================================
 
-SKILL_ATTRIBUTES = ["fire", "water", "grass", "ice", "electric", "psychic", "fighting", "dark", "dragon", "fairy"]
+SKILL_ATTRIBUTES = ["fire", "water", "grass", "ice", "electric", "psychic", "fighting", "dark", "fairy", "normal", "light", "punch"]
 
 def get_character_gen_prompt(user_prompt: str, face_analysis: Dict) -> str:
     """
     DeepFace 감정 분석 결과를 활용한 포켓몬 스타일 캐릭터 생성
     """
-    emotions = face_analysis['emotions']
     dominant = face_analysis['dominant_emotion']
-    traits = face_analysis['traits']
     stats = face_analysis['stats']
-    
-    traits_str = ', '.join(traits[:8])  # 상위 8개 특성만 표시
     
     # 감정별 포켓몬 타입 추천
     emotion_to_types = {
         'happy': ['fairy', 'electric', 'psychic'],
         'sad': ['water', 'psychic', 'dark'],
-        'angry': ['fire', 'fighting', 'dragon'],
+        'angry': ['fire', 'fighting', 'punch'],
         'surprise': ['electric', 'psychic', 'fairy'],
         'fear': ['dark', 'psychic', 'ice'],
-        'disgust': ['poison', 'dark', 'fighting'],
+        'disgust': ['dark', 'fighting', 'normal'],
         'neutral': ['normal', 'psychic', 'fighting']
     }
     
     recommended_types = emotion_to_types.get(dominant, ['normal', 'psychic', 'fighting'])
 
     return f"""
-당신은 포켓몬 스타일의 RPG 캐릭터 생성 전문가입니다. 
-얼굴 감정 분석 결과를 바탕으로 독특하고 매력적인 캐릭터를 만드세요.
+다음 사용자의 자기소개를 읽고 RPG 캐릭터 기술 3개와 아이템 1개를 만드세요.
 
-**중요: 모든 스킬 이름(name), 스킬 설명(description), 아이템 이름(name), 아이템 설명(description)은 반드시 한국어로 작성하세요.**
+[자기소개]
+{user_prompt}
 
-[사용자 정보]
-- 자기소개: "{user_prompt}"
+---
 
-[DeepFace 얼굴 분석 결과]
-- 주요 감정: {dominant} ({emotions[dominant]:.1f}%)
-- 감정 분포: {', '.join([f"{k}: {v:.1f}%" for k, v in sorted(emotions.items(), key=lambda x: x[1], reverse=True)[:3]])}
-- 캐릭터 특성: {traits_str}
-- 추천 타입: {', '.join(recommended_types)}
+기술 이름을 만들기 전에 반드시 다음 순서로 생각하세요:
 
-[계산된 기본 스탯]
-- HP: {stats['hp']} (생명력, 지구력)
-- Attack: {stats['attack']} (공격력)
-- Defense: {stats['defense']} (방어력)
-- Speed: {stats['speed']} (속도, 민첩성)
+STEP 1. 자기소개에서 핵심 단어/특징 3~5개를 뽑는다.
+  예) "세상을 씹어먹는 래퍼" → 래퍼, 씹어먹다, 비트, 라임, 마이크
 
-[요구사항]
-1. **캐릭터명**: 사용자가 직접 입력하므로 JSON에 'name' 필드를 포함하지 마세요
+STEP 2. 그 단어들을 직접 기술 이름에 넣거나 변형한다.
+  예) → "비트 씹어먹기", "라임 폭격", "마이크 드롭 킥"
 
-2. **HP와 Attack**: 위 계산된 값을 그대로 사용
-   - hp와 max_hp는 {stats['hp']}로 동일하게 설정
-   - attack은 {stats['attack']}로 설정
+STEP 3. 기술 이름에 자기소개의 단어/뉘앙스가 없으면 다시 만든다.
+  → "전격 서프라이즈", "반짝임의 요정" 같은 이름은 절대 금지 (자기소개와 무관)
 
-3. **스킬(skills) 3개** - 포켓몬 기술처럼 만들기:
-   ⚠️ 중요한 단계:
-   a) 먼저 캐릭터의 특성과 감정에 맞는 창의적인 **한국어 스킬 이름과 설명**을 자유롭게 작성
-   b) 각 스킬의 느낌/효과를 분석하여 아래 타입 중 가장 어울리는 것 선택
-   
-   가능한 타입(attr): {recommended_types + ['fire', 'water', 'grass', 'ice', 'electric', 'psychic', 'fighting', 'dark', 'dragon', 'fairy']}
-   
-   - 주요 감정({dominant})을 반영한 스킬 1개 이상 포함
-   - **스킬명은 반드시 한국어로 작성** (예: "불꽃펀치", "물대포", "천둥번개", "정신파동" 등)
-   - **스킬 설명도 반드시 한국어로 작성** (효과, 모션 등)
-   - 각 스킬마다: name(한국어), description(한국어), attr(영문 타입)
+---
 
-4. **아이템(item)**: 캐릭터에 어울리는 회복/보조 아이템 1개
-   - **name: 반드시 한국어로 작성** (예: "생명의 물약", "기력회복제" 등)
-   - **description: 반드시 한국어로 작성**
+[추가 예시]
+"열심히 공부하는 학생" → "벼락치기 폭발", "시험지 난도질", "수면 부채 분노"
+"요리 잘하는 사람" → "불 조절 실패", "간 좀 볼게요", "비법 소스 투척"
+"운동 좋아하는 사람" → "오버트레이닝", "단백질 과다", "헬창 돌진"
+"긍정적이고 잘생긴 사람" → "존잘 오라", "행복 바이러스", "반짝반짝 어퍼컷"
 
-**반드시 아래 JSON 형식으로만 출력:**
+---
+
+[타입 선택용 감정 분석 - 이름에는 사용 금지]
+주요 감정: {dominant} / 추천 타입: {', '.join(recommended_types)}
+전체 타입: {recommended_types + ['fire', 'water', 'grass', 'ice', 'electric', 'psychic', 'fighting', 'dark', 'fairy', 'normal', 'light', 'punch']}
+
+[스탯]
+HP: {stats['hp']}, Attack: {stats['attack']}, Defense: {stats['defense']}, Speed: {stats['speed']}
+
+---
+
+조건:
+- 'name' 필드 제외 (캐릭터명은 별도 입력)
+- 모든 텍스트 한국어
+- 기술 설명은 발동 모션/효과를 자기소개와 연결해서 생생하게
+- 아이템도 자기소개 기반으로
+
+JSON만 출력. 반드시 "thinking" 필드를 먼저 채운 뒤 나머지를 작성:
 
 {{
+  "thinking": "자기소개에서 뽑은 핵심 단어: [단어1, 단어2, 단어3]. 이 단어로 만들 기술 이름 후보: [후보1, 후보2, 후보3, 후보4, 후보5]. (**예시: 분노의 수험생 - '벼락치기 폭발', '시험지 난도질', '수면 부채 분노') 최종 선택: ...",
   "hp": {stats['hp']},
   "max_hp": {stats['hp']},
   "attack": {stats['attack']},
   "skills": [
-    {{"name": "한국어 스킬1 이름", "description": "한국어 스킬 설명 (효과, 모션 등)", "attr": "타입"}},
-    {{"name": "한국어 스킬2 이름", "description": "한국어 스킬 설명", "attr": "타입"}},
-    {{"name": "한국어 스킬3 이름", "description": "한국어 스킬 설명", "attr": "타입"}}
+    {{"name": "기술명", "description": "기술 설명", "attr": "타입"}},
+    {{"name": "기술명", "description": "기술 설명", "attr": "타입"}},
+    {{"name": "기술명", "description": "기술 설명", "attr": "타입"}}
   ],
-  "item": {{"name": "한국어 아이템명", "description": "한국어 아이템 효과"}}
+  "item": {{"name": "아이템명", "description": "아이템 효과"}}
 }}
 """
 
@@ -615,13 +612,14 @@ async def create_character(data: CreateRequest):
             model="gpt-4o",
             response_format={"type": "json_object"},
             messages=[
-                {"role": "system", "content": "You are a Korean Pokemon-style character creator. Output JSON only. Do NOT include 'name' field. All skill names, descriptions, item names, and item descriptions must be in Korean language."},
+                {"role": "system", "content": "You are a Korean RPG character creator. Output JSON only. Do NOT include 'name' field. The JSON must start with a 'thinking' field where you first extract 3-5 keywords from the user's self-description, brainstorm skill name candidates using those exact keywords, then pick the best ones. Skill names MUST contain words or concepts from the self-description. Never use generic fantasy names like '파동', '방패', '요정', '빛의' unless they appear in the self-description. All text in Korean."},
                 {"role": "user", "content": prompt}
             ]
         )
 
         char_data = json.loads(comp.choices[0].message.content)
-        
+        char_data.pop("thinking", None)  # reasoning field 제거
+
         # 사용자가 입력한 이름 사용
         char_data["name"] = data.character_name
 
@@ -709,7 +707,7 @@ async def delete_char(cid: str):
 
 
 @app.get("/battle", response_class=HTMLResponse)
-async def battle(req: Request):
+async def battle(req: Request, mode: Optional[str] = None, opponent_id: Optional[str] = None):
     global player_character, opponent_character, current_player_id, player_item_used, current_battle_bg
 
     # 배경 이미지 리스트
@@ -742,10 +740,22 @@ async def battle(req: Request):
 
     # opponent 선택
     others = [c for c in chars if c["id"] != player["id"]]
-    if others:
-        opponent = random.choice(others)
+    
+    # mode가 'select'이고 opponent_id가 제공된 경우, 해당 캐릭터를 선택
+    if mode == "select" and opponent_id:
+        opponent = get_character_by_id(opponent_id)
+        if not opponent or opponent["id"] == player["id"]:
+            # 유효하지 않은 상대면 무작위 선택으로 대체
+            if others:
+                opponent = random.choice(others)
+            else:
+                opponent = default_opponent_template.copy()
     else:
-        opponent = default_opponent_template.copy()
+        # mode가 'random'이거나 아무 파라미터가 없으면 무작위 선택
+        if others:
+            opponent = random.choice(others)
+        else:
+            opponent = default_opponent_template.copy()
 
     # HP 초기화
     player["hp"] = player["max_hp"]
